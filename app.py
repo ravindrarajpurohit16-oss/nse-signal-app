@@ -7,32 +7,19 @@ from watchlists import (
     NIFTY_MIDCAP_SELECT, NIFTY_SMALLCAP_SELECT, fetch_nse_index_csv
 )
 
-st.set_page_config(page_title="ProTrade NSE Terminal", page_icon="📈", layout="wide")
+st.set_page_config(page_title="NSE DIY Technical Screener & Backtest Lab", page_icon="🔍", layout="wide")
 
-# Custom Broker-Style CSS
 st.markdown("""
 <style>
 .stApp { background-color: #0B0E14; }
-.ticker-box {
-    background: #151924; padding: 12px 16px; border-radius: 10px;
-    border: 1px solid #232938; margin-bottom: 10px;
+.scan-card {
+    background: #151924; padding: 14px; border-radius: 10px;
+    border-left: 4px solid #3B82F6; margin-bottom: 10px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.25);
 }
-.trade-card {
-    background: #151924; padding: 15px; border-radius: 12px;
-    border-left: 5px solid #00D09C; margin-bottom: 12px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-}
-.sell-card {
-    background: #151924; padding: 15px; border-radius: 12px;
-    border-left: 5px solid #EB5B3C; margin-bottom: 12px;
-}
-.badge-buy {
-    background: rgba(0, 208, 156, 0.15); color: #00D09C;
-    padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 13px;
-}
-.badge-sell {
-    background: rgba(235, 91, 60, 0.15); color: #EB5B3C;
-    padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 13px;
+.badge-match {
+    background: rgba(59, 130, 246, 0.18); color: #60A5FA;
+    padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 12px;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -46,25 +33,25 @@ def get_index_quote(ticker: str):
         df.columns = df.columns.get_level_values(0)
     curr = float(df['Close'].iloc[-1])
     prev = float(df['Close'].iloc[-2])
-    chg = ((curr - prev) / prev) * 100
-    return round(curr, 2), round(chg, 2)
+    return round(curr, 2), round(((curr - prev) / prev) * 100, 2)
 
-# Top Broker Header & Live Index Bar
-st.markdown("### 📈 ProTrade NSE Terminal")
+st.markdown("### 🔍 NSE DIY Technical Screener & Backtest Lab")
+st.caption("Objective Technical Condition Scanner & Historical Simulator | Educational & Analytical Tool Only")
+
 n_px, n_chg = get_index_quote("^NSEI")
 b_px, b_chg = get_index_quote("^NSEBANK")
 ic1, ic2 = st.columns(2)
 ic1.metric("NIFTY 50", f"{n_px:,.2f}", f"{n_chg:+.2f}%")
 ic2.metric("BANK NIFTY", f"{b_px:,.2f}", f"{b_chg:+.2f}%")
 
-with st.expander("⚙️ Portfolio Capital & Index Selector", expanded=False):
+with st.expander("⚙️ Risk Calculator & Index Universe", expanded=False):
     c_cap, c_rsk = st.columns(2)
-    cap = c_cap.number_input("Trading Capital (₹)", 500000, 50000000, 600000, 50000)
-    risk_pct = c_rsk.slider("Risk per Trade (%)", 0.5, 3.0, 1.5, 0.25)
+    cap = c_cap.number_input("Reference Capital (₹)", 100000, 50000000, 600000, 50000)
+    risk_pct = c_rsk.slider("Max Risk Cap per Simulation (%)", 0.5, 3.0, 1.5, 0.25)
     max_risk = cap * (risk_pct / 100.0)
-    st.caption(f"Max Risk Cap per Trade: **₹{max_risk:,.0f}**")
+    st.caption(f"Calculated Risk Budget per Setup: **₹{max_risk:,.0f}**")
 
-    idx_choice = st.selectbox("📌 Select Market Index:", [
+    idx_choice = st.selectbox("📌 Select NSE Index Universe:", [
         "Top 20 Nifty 50 (Default - Fast)", "Nifty 50", "Nifty Next 50",
         "Nifty 100 (50 + Next 50)", "Nifty Midcap Select",
         "Nifty Smallcap Select", "Nifty 200 (Auto-Fetch)",
@@ -85,131 +72,133 @@ with st.expander("⚙️ Portfolio Capital & Index Selector", expanded=False):
     else:
         base_list = TOP_20_NIFTY
 
-    stocks_txt = st.text_area("Watchlist Symbols:", value=base_list, height=100)
+    stocks_txt = st.text_area("NSE Symbols (Comma-Separated):", value=base_list, height=100)
     raw_list = [s.strip().upper() for s in stocks_txt.split(",") if s.strip()]
     choices = list(dict.fromkeys(raw_list))[:500]
 
-with st.expander("✍️ Custom Strategy Script Builder", expanded=False):
-    preset = st.selectbox("Preset Strategy:", [
-        "Institutional Trend + ADX (Recommended)",
-        "Pullback Bounce in Uptrend",
-        "Ichimoku + MACD Breakout",
-        "Custom (Type Your Own)"
+with st.expander("🛠️ DIY Formula Builder (30+ Technical Variables)", expanded=True):
+    st.caption(
+        "Variables: Open, High, Low, Close, Volume, Vol_SMA_20, High_52W, Low_52W, VWAP_20, "
+        "EMA_9, EMA_13, EMA_20, EMA_50, EMA_100, EMA_200, SMA_10, SMA_20, SMA_50, SMA_100, SMA_200, "
+        "RSI_14, RSI_7, STOCH_K, STOCH_D, CCI_20, WILLR_14, ROC_10, MFI_14, MACD, MACD_SIGNAL, "
+        "MACD_HIST, ADX_14, PLUS_DI, MINUS_DI, SUPERTREND, ST_DIR, ATR_14, BB_UPPER, BB_MID, "
+        "BB_LOWER, KC_UPPER, KC_LOWER, TENKAN_9, KIJUN_26, SENKOU_A, SENKOU_B, Prev_Close, "
+        "Prev_EMA_9, Prev_EMA_20, Prev_RSI_14, Prev_MACD, Prev_MACD_SIGNAL, Prev_ST_DIR"
+    )
+    sample_filter = st.selectbox("Load Sample Technical Filter:", [
+        "Custom Formula (Edit Below)",
+        "Above 200-SMA + Supertrend Bullish + ADX > 20",
+        "20-EMA Pullback + Volume > 1.2x Avg",
+        "52-Week High Proximity (Within 2%) + High Volume",
+        "RSI(14) Oversold (< 40) Above 200-SMA",
+        "MACD Line Above Signal Line + RSI > 50"
     ])
-    if preset == "Institutional Trend + ADX (Recommended)":
-        b_def = "ST_DIR == 1 and ADX_14 > 20 and Close > SMA_200 and RSI_14 > 52 and RSI_14 < 72"
-        s_def = "ST_DIR == -1 or Close < EMA_20"
-    elif preset == "Pullback Bounce in Uptrend":
-        b_def = "EMA_50 > SMA_200 and Close > SMA_200 and RSI_14 < 48 and Close > EMA_9"
-        s_def = "RSI_14 > 72 or Close < EMA_20"
-    elif preset == "Ichimoku + MACD Breakout":
-        b_def = "Close > SENKOU_A and Close > SENKOU_B and MACD > MACD_SIGNAL and Volume > 1.3 * Vol_SMA_20"
-        s_def = "Close < KIJUN_26 or MACD < MACD_SIGNAL"
+    if sample_filter == "Above 200-SMA + Supertrend Bullish + ADX > 20":
+        f_entry = "ST_DIR == 1 and ADX_14 > 20 and Close > SMA_200 and RSI_14 > 52"
+        f_exit = "ST_DIR == -1 or Close < EMA_20"
+    elif sample_filter == "20-EMA Pullback + Volume > 1.2x Avg":
+        f_entry = "Close > EMA_50 and EMA_50 > SMA_200 and Low <= EMA_20 * 1.01 and Close > EMA_20 and Volume > 1.2 * Vol_SMA_20"
+        f_exit = "Close < EMA_20"
+    elif sample_filter == "52-Week High Proximity (Within 2%) + High Volume":
+        f_entry = "Close >= High_52W * 0.98 and Volume > 1.5 * Vol_SMA_20 and Close > SMA_50"
+        f_exit = "Close < SMA_50"
+    elif sample_filter == "RSI(14) Oversold (< 40) Above 200-SMA":
+        f_entry = "Close > SMA_200 and RSI_14 < 40 and Close > Open"
+        f_exit = "RSI_14 > 70 or Close < SMA_50"
+    elif sample_filter == "MACD Line Above Signal Line + RSI > 50":
+        f_entry = "MACD > MACD_SIGNAL and Prev_MACD <= Prev_MACD_SIGNAL and RSI_14 > 50"
+        f_exit = "MACD < MACD_SIGNAL"
     else:
-        b_def = "ST_DIR == 1 and RSI_14 > 52 and Close > EMA_50"
-        s_def = "ST_DIR == -1 or Close < EMA_20"
+        f_entry = "Close > EMA_20 and EMA_20 > SMA_50 and RSI_14 > 50 and Volume > Vol_SMA_20"
+        f_exit = "Close < EMA_20"
 
-    buy_rule = st.text_input("🟢 BUY Condition:", value=b_def)
-    sell_rule = st.text_input("🔴 SELL Condition:", value=s_def)
+    entry_formula = st.text_input("Primary Scan Condition (Entry Filter):", value=f_entry)
+    exit_formula = st.text_input("Secondary Scan Condition (Exit Filter):", value=f_exit)
     r1, r2 = st.columns(2)
-    sl_pct = r1.number_input("Stop-Loss (%):", 1.0, 15.0, 4.5, 0.5)
-    rr_val = r2.number_input("Reward Ratio (1:X):", 1.0, 5.0, 3.0, 0.5)
+    sim_sl_pct = r1.number_input("Backtest Stop-Loss Buffer (%):", 1.0, 15.0, 4.0, 0.5)
+    sim_rr = r2.number_input("Backtest Reward Multiple (1:X):", 1.0, 5.0, 2.5, 0.5)
 
-if "p_open" not in st.session_state:
-    st.session_state.p_open = []
-if "p_closed" not in st.session_state:
-    st.session_state.p_closed = []
+if "sim_open" not in st.session_state:
+    st.session_state.sim_open = []
+if "sim_closed" not in st.session_state:
+    st.session_state.sim_closed = []
 
-t1, t2, t3 = st.tabs(["⚡ Trade Signals", "📊 Backtest Lab", "💼 Paper Portfolio"])
+t1, t2, t3 = st.tabs(["🔍 Live Technical Screener", "🧪 Historical Strategy Simulator", "📝 Virtual Portfolio Sandbox"])
 
 # ==========================================
-# TAB 1: BROKER-STYLE TRADE CARDS
+# TAB 1: PURE DIY TECHNICAL SCREENER
 # ==========================================
 with t1:
-    c_m1, c_m2 = st.columns([3, 1])
-    mode = c_m1.radio("Strategy:", ["Built-in Swing & Positional", "✍️ Custom Script"], horizontal=True)
-    if c_m2.button("🔄 Refresh", use_container_width=True):
+    if st.button("🔄 Run Technical Scan", type="primary", use_container_width=True):
         st.cache_data.clear()
 
-    cards, all_rows = [], []
+    matched_cards, full_table = [], []
     for sym in choices:
         df = get_data(sym, "1y")
         if df.empty:
             continue
-        td, pv = df.iloc[-1], df.iloc[-2]
-        c_px = round(float(td['Close']), 2)
+        td = df.iloc[-1]
+        ltp = round(float(td['Close']), 2)
+        rsi_v = round(float(td['RSI_14']), 1) if pd.notna(td['RSI_14']) else 0.0
+        adx_v = round(float(td['ADX_14']), 1) if pd.notna(td['ADX_14']) else 0.0
+        st_lbl = "Bullish" if td['ST_DIR'] == 1 else "Bearish"
 
-        if mode == "✍️ Custom Script":
-            if eval_rule(td, buy_rule):
-                e = round(float(td['High']) * 1.001, 2)
-                stop = round(e * (1 - sl_pct / 100.0), 2)
-                rk = e - stop
-                if rk > 0:
-                    q = int(max_risk // rk)
-                    tgt = round(e + rr_val * rk, 2)
-                    cards.append(("BUY", sym, "Custom Script", c_px, f"₹{e}", f"₹{stop}", f"₹{tgt}", q))
-            elif eval_rule(td, sell_rule):
-                ex = round(float(td['Low']) * 0.999, 2)
-                cards.append(("SELL", sym, "Custom Script", c_px, f"Exit < ₹{ex}", "-", "-", "All"))
-            all_rows.append({"Stock": sym, "LTP": f"₹{c_px}", "RSI": round(float(td['RSI_14']), 1)})
-        else:
-            up = (td['Close'] > td['EMA_50']) and (td['EMA_50'] > td['SMA_200'])
-            pb = (pv['Low'] <= pv['EMA_20'] * 1.01) and (td['Close'] > td['EMA_20']) and (td['Close'] > td['Open'])
-            vs = td['Volume'] > (1.2 * td['Vol_SMA_20'])
-            if up and pb and vs:
-                e = round(float(td['High']) * 1.001, 2)
-                stop = round(float(td['Swing_Low_5D']) * 0.995, 2)
-                rk = e - stop
-                if rk > 0:
-                    cards.append(("BUY", sym, "Swing (2–15d)", c_px, f"₹{e}", f"₹{stop}", f"₹{round(e + 2.5*rk, 2)}", int(max_risk // rk)))
-            elif (td['Close'] < td['EMA_20']) and (pv['Close'] >= pv['EMA_20']):
-                cards.append(("SELL", sym, "Swing Exit", c_px, f"Exit < ₹{round(float(td['Low'])*0.999, 2)}", "-", "-", "All"))
+        m_entry = eval_rule(td, entry_formula)
+        m_exit = eval_rule(td, exit_formula)
+        status = "Primary Match" if m_entry else ("Exit Filter Match" if m_exit else "No Match")
 
-            n52 = td['Close'] >= (td['High_52W'] * 0.98)
-            sv = td['Volume'] > (1.5 * td['Vol_SMA_20'])
-            a50 = td['Close'] > td['SMA_50']
-            if n52 and sv and a50:
-                e = round(float(td['High']) * 1.001, 2)
-                stop = round(float(td['SMA_50']) * 0.99, 2)
-                rk = e - stop
-                if rk > 0:
-                    cards.append(("BUY", sym, "Positional (3–12w)", c_px, f"₹{e}", f"₹{stop}", f"₹{round(e + 3.0*rk, 2)}", int(max_risk // rk)))
-            elif (td['Close'] < td['SMA_50']) and (pv['Close'] >= pv['SMA_50']):
-                cards.append(("SELL", sym, "Positional Exit", c_px, f"Exit < ₹{round(float(td['Low'])*0.999, 2)}", "-", "-", "All"))
-            all_rows.append({"Stock": sym, "LTP": f"₹{c_px}", "EMA 20": round(float(td['EMA_20']), 1), "SMA 50": round(float(td['SMA_50']), 1)})
+        if m_entry:
+            ref_sl = round(ltp * (1 - sim_sl_pct / 100.0), 2)
+            rk = max(ltp - ref_sl, 0.01)
+            ref_qty = int(max_risk // rk)
+            matched_cards.append((sym, ltp, rsi_v, adx_v, st_lbl, ref_sl, ref_qty))
 
-    st.markdown(f"#### 🎯 Actionable Setups ({len(cards)} Found)")
-    if not cards:
-        st.info("No active BUY or SELL setups triggered right now. All watchlist stocks are in HOLD.")
+        full_table.append({
+            "Symbol": sym,
+            "Last Close (₹)": ltp,
+            "Scan Status": status,
+            "RSI (14)": rsi_v,
+            "ADX (14)": adx_v,
+            "Supertrend": st_lbl,
+            "20-EMA": round(float(td['EMA_20']), 1),
+            "50-SMA": round(float(td['SMA_50']), 1),
+            "200-SMA": round(float(td['SMA_200']), 1)
+        })
+
+    st.markdown(f"#### 📌 Stocks Matching Primary Filter ({len(matched_cards)} of {len(choices)})")
+    if not matched_cards:
+        st.info("No symbols in the selected index currently match your Primary Scan Condition.")
     else:
-        for side, sym, strat, ltp, ent, sl, tgt, qty in cards:
-            css_cls = "trade-card" if side == "BUY" else "sell-card"
-            bdg_cls = "badge-buy" if side == "BUY" else "badge-sell"
+        for sym, ltp, rsi_v, adx_v, st_lbl, ref_sl, ref_qty in matched_cards:
             st.markdown(f"""
-            <div class="{css_cls}">
+            <div class="scan-card">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:18px; font-weight:700;">{sym} <span style="font-size:12px; color:#9BA3B4;">({strat})</span></span>
-                    <span class="{bdg_cls}">{side}</span>
+                    <span style="font-size:17px; font-weight:700;">{sym}</span>
+                    <span class="badge-match">FILTER MATCHED</span>
                 </div>
-                <div style="margin-top:8px; font-size:14px; color:#D1D5DB;">
-                    LTP: <b>₹{ltp}</b> &nbsp;|&nbsp; Entry: <b>{ent}</b> &nbsp;|&nbsp; Qty: <b>{qty}</b><br>
-                    Stop-Loss: <span style="color:#EB5B3C;"><b>{sl}</b></span> &nbsp;|&nbsp; Target: <span style="color:#00D09C;"><b>{tgt}</b></span>
+                <div style="margin-top:6px; font-size:13px; color:#D1D5DB;">
+                    Close: <b>₹{ltp}</b> &nbsp;|&nbsp; RSI(14): <b>{rsi_v}</b> &nbsp;|&nbsp; ADX(14): <b>{adx_v}</b> &nbsp;|&nbsp; Supertrend: <b>{st_lbl}</b><br>
+                    Position Sizing Ref ({sim_sl_pct}% SL): <b>{ref_qty} units</b> (Ref SL: ₹{ref_sl})
                 </div>
             </div>
             """, unsafe_allow_html=True)
 
-    with st.expander("📋 View Full Watchlist Market Watch", expanded=False):
-        st.dataframe(pd.DataFrame(all_rows), use_container_width=True)
+    st.markdown("#### 📊 Complete Technical Data Table")
+    df_full = pd.DataFrame(full_table)
+    if not df_full.empty:
+        only_match = st.checkbox("Show Only Matched Symbols in Table", value=False)
+        if only_match:
+            df_full = df_full[df_full["Scan Status"] != "No Match"]
+        st.dataframe(df_full, use_container_width=True)
 
 # ==========================================
-# TAB 2: BACKTEST LAB (1Y - 10Y)
+# TAB 2: HISTORICAL STRATEGY SIMULATOR
 # ==========================================
 with t2:
-    bc1, bc2 = st.columns(2)
-    bt_str = bc1.selectbox("Strategy:", ["✍️ Custom Script", "Swing (20-EMA)", "Positional (52W)"])
-    bt_per = bc2.selectbox("Period:", ["1y", "2y", "3y", "5y", "10y"], index=2)
+    st.subheader(f"🧪 Historical Simulation ({len(choices)} Symbols | Ranked by Simulated Net P&L)")
+    bt_per = st.selectbox("Historical Lookback Period:", ["1y", "2y", "3y", "5y", "10y"], index=2)
 
-    if st.button(f"▶️ Run {bt_per.upper()} Backtest ({len(choices)} Stocks)", type="primary", use_container_width=True):
+    if st.button(f"▶️ Simulate Formula Across {len(choices)} Symbols ({bt_per.upper()})", type="primary", use_container_width=True):
         summary_rows, all_logs = [], {}
         prog = st.progress(0)
         for idx, sym in enumerate(choices):
@@ -218,110 +207,92 @@ with t2:
             if dfb.empty: continue
             trd, active, ep, sp, tp_px, q, ed = [], False, 0.0, 0.0, 0.0, 0, ""
             for i in range(205, len(dfb) - 1):
-                td, pv, nx = dfb.iloc[i], dfb.iloc[i - 1], dfb.iloc[i + 1]
+                td, nx = dfb.iloc[i], dfb.iloc[i + 1]
                 nd = dfb.index[i + 1].strftime("%Y-%m-%d")
                 if not active:
-                    trig = False
-                    if bt_str == "✍️ Custom Script" and eval_rule(td, buy_rule):
-                        te = round(float(td['High']) * 1.001, 2)
-                        ts = round(te * (1 - sl_pct / 100.0), 2)
-                        rk = te - ts
-                        if rk > 0 and nx['High'] >= te:
-                            ep = max(te, round(float(nx['Open']), 2))
-                            sp, tp_px, q, trig = ts, round(ep + rr_val * rk, 2), int(max_risk // rk), True
-                    elif bt_str == "Swing (20-EMA)":
-                        up = (td['Close'] > td['EMA_50']) and (td['EMA_50'] > td['SMA_200'])
-                        pb = (pv['Low'] <= pv['EMA_20'] * 1.01) and (td['Close'] > td['EMA_20']) and (td['Close'] > td['Open'])
-                        if up and pb and td['Volume'] > 1.2 * td['Vol_SMA_20']:
-                            te = round(float(td['High']) * 1.001, 2)
-                            ts = round(float(td['Swing_Low_5D']) * 0.995, 2)
-                            rk = te - ts
-                            if rk > 0 and nx['High'] >= te:
-                                ep = max(te, round(float(nx['Open']), 2))
-                                sp, tp_px, q, trig = ts, round(ep + 2.5 * rk, 2), int(max_risk // rk), True
-                    elif bt_str == "Positional (52W)":
-                        if pd.notna(td['High_52W']) and td['Close'] >= td['High_52W'] * 0.98 and td['Volume'] > 1.5 * td['Vol_SMA_20'] and td['Close'] > td['SMA_50']:
-                            te = round(float(td['High']) * 1.001, 2)
-                            ts = round(float(td['SMA_50']) * 0.99, 2)
-                            rk = te - ts
-                            if rk > 0 and nx['High'] >= te:
-                                ep = max(te, round(float(nx['Open']), 2))
-                                sp, tp_px, q, trig = ts, round(ep + 3.0 * rk, 2), int(max_risk // rk), True
-                    if trig and q > 0: active, ed = True, nd
+                    if eval_rule(td, entry_formula):
+                        ep = round(float(nx['Open']), 2)
+                        sp = round(ep * (1 - sim_sl_pct / 100.0), 2)
+                        rk = ep - sp
+                        if rk > 0:
+                            tp_px = round(ep + sim_rr * rk, 2)
+                            q = int(max_risk // rk)
+                            if q > 0:
+                                active, ed = True, nd
                 else:
                     xp, rsn = None, ""
-                    if nx['Low'] <= sp: xp, rsn = sp, "Stop-Loss"
-                    elif nx['High'] >= tp_px: xp, rsn = tp_px, "Target Hit"
-                    elif bt_str == "✍️ Custom Script" and eval_rule(td, sell_rule): xp, rsn = round(float(nx['Open']), 2), "Custom Sell"
-                    elif bt_str == "Swing (20-EMA)" and td['Close'] < td['EMA_20']: xp, rsn = round(float(nx['Open']), 2), "< 20-EMA"
-                    elif bt_str == "Positional (52W)" and td['Close'] < td['SMA_50']: xp, rsn = round(float(nx['Open']), 2), "< 50-SMA"
+                    if nx['Low'] <= sp: xp, rsn = sp, "Stop Buffer Hit"
+                    elif nx['High'] >= tp_px: xp, rsn = tp_px, "Multiple Hit"
+                    elif eval_rule(td, exit_formula): xp, rsn = round(float(nx['Open']), 2), "Exit Filter Match"
                     if xp is not None:
-                        trd.append({"Entry Date": ed, "Entry": ep, "Exit Date": nd, "Exit": xp, "Qty": q, "Reason": rsn, "Net P&L": round((xp - ep) * q, 2)})
+                        trd.append({"Start Date": ed, "Start (₹)": ep, "End Date": nd, "End (₹)": xp, "Units": q, "Trigger": rsn, "Simulated P&L (₹)": round((xp - ep) * q, 2)})
                         active = False
             if trd:
                 dft = pd.DataFrame(trd)
-                wins = len(dft[dft["Net P&L"] > 0])
-                summary_rows.append({"Stock": sym, "Trades": len(dft), "Win %": round((wins / len(dft)) * 100, 1), "Net P&L (₹)": round(float(dft["Net P&L"].sum()), 2)})
+                wins = len(dft[dft["Simulated P&L (₹)"] > 0])
+                summary_rows.append({"Symbol": sym, "Simulations": len(dft), "Positive %": round((wins / len(dft)) * 100, 1), "Simulated Net P&L (₹)": round(float(dft["Simulated P&L (₹)"].sum()), 2)})
                 all_logs[sym] = dft
         prog.empty()
         if summary_rows:
-            st.session_state.bt_summary = pd.DataFrame(summary_rows).sort_values(by="Net P&L (₹)", ascending=False).reset_index(drop=True)
+            st.session_state.bt_summary = pd.DataFrame(summary_rows).sort_values(by="Simulated Net P&L (₹)", ascending=False).reset_index(drop=True)
             st.session_state.bt_all_trades = all_logs
+        else:
+            st.warning("No completed simulations matched your formula in this period.")
 
     if "bt_summary" in st.session_state and not st.session_state.bt_summary.empty:
         dfr = st.session_state.bt_summary
         m1, m2, m3 = st.columns(3)
-        m1.metric("Stocks Traded", len(dfr))
-        m2.metric("Profitable", f"{len(dfr[dfr['Net P&L (₹)']>0])} / {len(dfr)}")
-        m3.metric("Total Net P&L", f"₹{dfr['Net P&L (₹)'].sum():,.0f}")
+        m1.metric("Symbols Tested", len(dfr))
+        m2.metric("Net Positive Symbols", f"{len(dfr[dfr['Simulated Net P&L (₹)']>0])} / {len(dfr)}")
+        m3.metric("Total Simulated P&L", f"₹{dfr['Simulated Net P&L (₹)'].sum():,.0f}")
         st.dataframe(dfr, use_container_width=True)
-        sel_s = st.selectbox("Inspect Trades:", dfr["Stock"].tolist())
+        sel_s = st.selectbox("Inspect Simulation Log:", dfr["Symbol"].tolist())
         if sel_s in st.session_state.bt_all_trades:
             st.dataframe(st.session_state.bt_all_trades[sel_s], use_container_width=True)
 
 # ==========================================
-# TAB 3: PAPER PORTFOLIO
+# TAB 3: VIRTUAL PORTFOLIO SANDBOX
 # ==========================================
 with t3:
-    inv = sum(x["Entry"] * x["Qty"] for x in st.session_state.p_open)
-    real = sum(x["PnL"] for x in st.session_state.p_closed)
-    unreal = sum((live_px(x["Stock"]) - x["Entry"]) * x["Qty"] for x in st.session_state.p_open if live_px(x["Stock"]) > 0)
+    inv = sum(x["Entry"] * x["Qty"] for x in st.session_state.sim_open)
+    real = sum(x["PnL"] for x in st.session_state.sim_closed)
+    unreal = sum((live_px(x["Stock"]) - x["Entry"]) * x["Qty"] for x in st.session_state.sim_open if live_px(x["Stock"]) > 0)
     cash = cap + real - inv
     k1, k2 = st.columns(2)
-    k1.metric("Available Margin", f"₹{cash:,.0f}", f"Invested: ₹{inv:,.0f}")
-    k2.metric("Total Virtual P&L", f"₹{unreal + real:,.0f}", f"Open: ₹{unreal:,.0f}")
+    k1.metric("Virtual Balance", f"₹{cash:,.0f}", f"Allocated: ₹{inv:,.0f}")
+    k2.metric("Simulated Net P&L", f"₹{unreal + real:,.0f}", f"Open: ₹{unreal:,.0f}")
 
-    with st.expander("➕ Place Virtual Order", expanded=True):
+    with st.expander("➕ Log Virtual Position", expanded=True):
         o1, o2 = st.columns(2)
         ps = o1.selectbox("Symbol:", choices, key="pts")
-        pst = o2.selectbox("Type:", ["Custom", "Swing", "Positional"], key="ptst")
         lp = live_px(ps)
+        pe = o2.number_input("Entry Price (₹):", 1.0, 100000.0, lp if lp > 0 else 100.0, 1.0)
         o3, o4 = st.columns(2)
-        pe = o3.number_input("Entry (₹):", 1.0, 100000.0, lp if lp > 0 else 100.0, 1.0)
-        psl = o4.number_input("SL (₹):", 1.0, 100000.0, round(pe * 0.96, 2), 1.0)
-        o5, o6 = st.columns(2)
-        ptg = o5.number_input("Target (₹):", 1.0, 100000.0, round(pe * 1.10, 2), 1.0)
+        psl = o3.number_input("Stop Reference (₹):", 1.0, 100000.0, round(pe * 0.96, 2), 1.0)
         sq = int(max_risk // max(pe - psl, 1.0))
-        pq = o6.number_input("Qty:", 1, 100000, max(sq, 1), 1)
-        if st.button("✅ Buy Virtual", type="primary", use_container_width=True):
+        pq = o4.number_input("Units:", 1, 100000, max(sq, 1), 1)
+        if st.button("✅ Add to Virtual Sandbox", type="primary", use_container_width=True):
             if pe * pq > cash:
-                st.error("Insufficient virtual margin.")
+                st.error("Exceeds virtual balance.")
             else:
-                st.session_state.p_open.append({"Stock": ps, "Strategy": pst, "Entry": pe, "SL": psl, "Target": ptg, "Qty": pq})
+                st.session_state.sim_open.append({"Stock": ps, "Entry": pe, "SL": psl, "Qty": pq})
                 st.rerun()
 
-    if st.session_state.p_open:
-        st.markdown("#### 📂 Active Positions")
-        for idx, t in enumerate(st.session_state.p_open):
+    if st.session_state.sim_open:
+        st.markdown("#### 📂 Open Sandbox Positions")
+        for idx, t in enumerate(st.session_state.sim_open):
             cp = live_px(t["Stock"]) or t["Entry"]
             pnl = round((cp - t["Entry"]) * t["Qty"], 2)
             ca, cb = st.columns([4, 1])
-            ca.write(f"**{t['Stock']}** | Qty: {t['Qty']} | Avg: ₹{t['Entry']} | LTP: ₹{cp} | P&L: **₹{pnl:,.0f}**")
-            if cb.button("Exit", key=f"cl_{idx}"):
-                st.session_state.p_closed.append({"Stock": t["Stock"], "Entry": t["Entry"], "Exit": cp, "Qty": t["Qty"], "PnL": pnl})
-                st.session_state.p_open.pop(idx)
+            ca.write(f"**{t['Stock']}** | Units: {t['Qty']} | Start: ₹{t['Entry']} | Current: ₹{cp} | P&L: **₹{pnl:,.0f}**")
+            if cb.button("Close", key=f"cl_{idx}"):
+                st.session_state.sim_closed.append({"Symbol": t["Stock"], "Start": t["Entry"], "End": cp, "Units": t["Qty"], "Simulated P&L": pnl})
+                st.session_state.sim_open.pop(idx)
                 st.rerun()
 
-    if st.session_state.p_closed:
-        st.markdown("#### 📜 Order Book (Closed)")
-        st.dataframe(pd.DataFrame(st.session_state.p_closed), use_container_width=True)
+    if st.session_state.sim_closed:
+        st.markdown("#### 📜 Closed Sandbox Log")
+        st.dataframe(pd.DataFrame(st.session_state.sim_closed), use_container_width=True)
+
+st.divider()
+st.caption("⚠️ Disclaimer: This software is a DIY technical screening and historical simulation utility for educational purposes only. It does not constitute SEBI-registered investment advice or stock recommendations.")
