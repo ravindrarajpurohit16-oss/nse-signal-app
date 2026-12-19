@@ -423,7 +423,10 @@ with t3:
             ca, cb = st.columns([4, 1])
             ca.write(f"**{t['Stock']}** ({t['Strategy']}) | Qty: {t['Qty']} | Entry: ₹{t['Entry']} | Live: ₹{cp} | P&L: **₹{pnl:,.0f}**")
             if cb.button("Close", key=f"cl_{idx}"):
-                st.session_state.p_closed.append({
-                    "Stock": t["Stock"], "Entry": t["Entry"], "Exit": cp,
-                    "Qty": t["Qty"], "PnL": pnl
-       
+                st.session_state.p_closed.append({"Stock": t["Stock"], "Entry": t["Entry"], "Exit": cp, "Qty": t["Qty"], "PnL": pnl})
+                st.session_state.p_open.pop(idx)
+                st.rerun()
+
+    if st.session_state.p_closed:
+        st.divider()
+        st.dataframe(pd.DataFrame(st.session_state.
