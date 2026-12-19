@@ -430,8 +430,18 @@ with t3:
                 st.session_state.p_open.pop(idx)
                 st.rerun()
 
+    if st.session_state.p_open:
+        st.divider()
+        for idx, t in enumerate(st.session_state.p_open):
+            cp = live_px(t["Stock"]) or t["Entry"]
+            pnl = round((cp - t["Entry"]) * t["Qty"], 2)
+            ca, cb = st.columns([4, 1])
+            ca.write(f"**{t['Stock']}** ({t['Strategy']}) | Qty: {t['Qty']} | Entry: ₹{t['Entry']} | Live: ₹{cp} | P&L: **₹{pnl:,.0f}**")
+            if cb.button("Close", key=f"cl_{idx}"):
+                st.session_state.p_closed.append({"Stock": t["Stock"], "Entry": t["Entry"], "Exit": cp, "Qty": t["Qty"], "PnL": pnl})
+                st.session_state.p_open.pop(idx)
+                st.rerun()
+
     if st.session_state.p_closed:
         st.divider()
-        .dataframe(pd.DataFrame(st.session_state.
         st.dataframe(pd.DataFrame(st.session_state.p_closed), use_container_width=True)
-                                
