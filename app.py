@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import yfinance as yf
+from datetime import datetime
 from indicators import get_data, live_px, eval_rule
 from watchlists import (
     TOP_20_NIFTY, NIFTY_50, NIFTY_NEXT_50,
@@ -21,9 +22,36 @@ st.markdown("""
     background: rgba(59, 130, 246, 0.18); color: #60A5FA;
     padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 12px;
 }
+.login-box {
+    background: #151924; padding: 24px; border-radius: 14px;
+    border: 1px solid #232938; max-width: 450px; margin: 40px auto;
+}
 </style>
 """, unsafe_allow_html=True)
 
+# ==========================================
+# SUBSCRIBER ACCESS CODE GATE
+# ==========================================
+VALID_CODE = st.secrets.get("ACCESS_CODE", "PRO2026")
+if "authenticated" not in st.session_state:
+    st.session_state.authenticated = False
+
+if not st.session_state.authenticated:
+    st.markdown("<div class='login-box'><h3>🔐 NSE DIY Screener Terminal</h3><p style='color:#9BA3B4;'>Enter your subscriber access code to unlock the technical screener & backtest lab.</p></div>", unsafe_allow_html=True)
+    c_l1, c_l2, c_l3 = st.columns([1, 2, 1])
+    with c_l2:
+        entered_code = st.text_input("Access Code:", type="password", placeholder="Enter access code...")
+        if st.button("🔓 Unlock Terminal", type="primary", use_container_width=True):
+            if entered_code.strip() == VALID_CODE:
+                st.session_state.authenticated = True
+                st.rerun()
+            else:
+                st.error("❌ Invalid Access Code. Please check and try again.")
+    st.stop()
+
+# ==========================================
+# MAIN APPLICATION (UNLOCKED)
+# ==========================================
 @st.cache_data(ttl=300)
 def get_index_quote(ticker: str):
     df = yf.download(ticker, period="5d", interval="1d", progress=False)
@@ -35,7 +63,12 @@ def get_index_quote(ticker: str):
     prev = float(df['Close'].iloc[-2])
     return round(curr, 2), round(((curr - prev) / prev) * 100, 2)
 
-st.markdown("### 🔍 NSE DIY Technical Screener & Backtest Lab")
+h1, h2 = st.columns([4, 1])
+h1.markdown("### 🔍 NSE DIY Technical Screener & Backtest Lab")
+if h2.button("🔒 Lock", use_container_width=True):
+    st.session_state.authenticated = False
+    st.rerun()
+
 st.caption("Objective Technical Condition Scanner & Historical Simulator | Educational & Analytical Tool Only")
 
 n_px, n_chg = get_index_quote("^NSEI")
@@ -190,6 +223,13 @@ with t1:
         if only_match:
             df_full = df_full[df_full["Scan Status"] != "No Match"]
         st.dataframe(df_full, use_container_width=True)
+        st.download_button(
+            label="📥 Download Screener Results (CSV)",
+            data=df_full.to_csv(index=False).encode("utf-8"),
+            file_name=f"NSE_Screener_{datetime.now().strftime('%Y%m%d')}.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
 
 # ==========================================
 # TAB 2: HISTORICAL STRATEGY SIMULATOR
@@ -246,16 +286,32 @@ with t2:
         m2.metric("Net Positive Symbols", f"{len(dfr[dfr['Simulated Net P&L (₹)']>0])} / {len(dfr)}")
         m3.metric("Total Simulated P&L", f"₹{dfr['Simulated Net P&L (₹)'].sum():,.0f}")
         st.dataframe(dfr, use_container_width=True)
+        st.download_button(
+            label="📥 Download Ranked Backtest Summary (CSV)",
+            data=dfr.to_csv(index=False).encode("utf-8"),
+            file_name=f"Backtest_Summary_{bt_per}_{datetime.now().strftime('%Y%m%d')}.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+        st.divider()
         sel_s = st.selectbox("Inspect Simulation Log:", dfr["Symbol"].tolist())
         if sel_s in st.session_state.bt_all_trades:
-            st.dataframe(st.session_state.bt_all_trades[sel_s], use_container_width=True)
+            df_log = st.session_state.bt_all_trades[sel_s]
+            st.dataframe(df_log, use_container_width=True)
+            st.download_button(
+                label=f"📥 Download {sel_s} Trade Log (CSV)",
+                data=df_log.to_csv(index=False).encode("utf-8"),
+                file_name=f"{sel_s}_Simulation_Log.csv",
+                mime="text/csv"
+            )
 
 # ==========================================
 # TAB 3: VIRTUAL PORTFOLIO SANDBOX
 # ==========================================
 with t3:
     inv = sum(x["Entry"] * x["Qty"] for x in st.session_state.sim_open)
-    real = sum(x["PnL"] for x in st.session_state.sim_closed)
+    real = sum(x["Simulated P&L"] for x in st.session_state.sim_closed)
     unreal = sum((live_px(x["Stock"]) - x["Entry"]) * x["Qty"] for x in st.session_state.sim_open if live_px(x["Stock"]) > 0)
     cash = cap + real - inv
     k1, k2 = st.columns(2)
@@ -286,13 +342,21 @@ with t3:
             ca, cb = st.columns([4, 1])
             ca.write(f"**{t['Stock']}** | Units: {t['Qty']} | Start: ₹{t['Entry']} | Current: ₹{cp} | P&L: **₹{pnl:,.0f}**")
             if cb.button("Close", key=f"cl_{idx}"):
-                st.session_state.sim_closed.append({"Symbol": t["Stock"], "Start": t["Entry"], "End": cp, "Units": t["Qty"], "Simulated P&L": pnl})
+                st.session_state.sim_closed.append({"Symbol": t["Stock"], "Start": t["Entry"], "End": cp, "Units": t["Qty"], "Simulated P&L": pnl, "Closed On": datetime.now().strftime("%Y-%m-%d")})
                 st.session_state.sim_open.pop(idx)
                 st.rerun()
 
     if st.session_state.sim_closed:
         st.markdown("#### 📜 Closed Sandbox Log")
-        st.dataframe(pd.DataFrame(st.session_state.sim_closed), use_container_width=True)
+        df_closed = pd.DataFrame(st.session_state.sim_closed)
+        st.dataframe(df_closed, use_container_width=True)
+        st.download_button(
+            label="📥 Download Sandbox History (CSV)",
+            data=df_closed.to_csv(index=False).encode("utf-8"),
+            file_name=f"Sandbox_History_{datetime.now().strftime('%Y%m%d')}.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
 
 st.divider()
 st.caption("⚠️ Disclaimer: This software is a DIY technical screening and historical simulation utility for educational purposes only. It does not constitute SEBI-registered investment advice or stock recommendations.")
