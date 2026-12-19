@@ -432,4 +432,6 @@ with t3:
 
     if st.session_state.p_closed:
         st.divider()
-        st.dataframe(pd.DataFrame(st.session_state.))
+        .dataframe(pd.DataFrame(st.session_state.
+        st.dataframe(pd.DataFrame(st.session_state.p_closed), use_container_width=True)
+                                
