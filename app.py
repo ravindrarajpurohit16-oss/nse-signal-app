@@ -8,7 +8,16 @@ from watchlists import (
     NIFTY_MIDCAP_SELECT, NIFTY_SMALLCAP_SELECT, fetch_nse_index_csv
 )
 
-st.set_page_config(page_title="NSE DIY Technical Screener & Backtest Lab", page_icon="🔍", layout="wide")
+RKD_SVG = (
+    "<svg xmlns='http://w3.org' viewBox='0 0 120 120'>"
+    "<rect width='120' height='120' rx='24' fill='#151924' stroke='#00D09C' stroke-width='6'/>"
+    "<text x='60' y='58' font-family='Arial,sans-serif' font-size='34' font-weight='bold' "
+    "fill='#FFFFFF' text-anchor='middle'>RKD</text>"
+    "<text x='60' y='92' font-family='Arial,sans-serif' font-size='22' font-weight='bold' "
+    "fill='#00D09C' text-anchor='middle'>PRO</text></svg>"
+)
+
+st.set_page_config(page_title="RKD Pro", page_icon=RKD_SVG, layout="wide")
 
 st.markdown("""
 <style>
@@ -21,6 +30,13 @@ st.markdown("""
 .badge-match {
     background: rgba(59, 130, 246, 0.18); color: #60A5FA;
     padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 12px;
+}
+.rkd-header {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
+}
+.rkd-badge {
+    background: #151924; border: 2px solid #00D09C; border-radius: 12px;
+    padding: 8px 14px; text-align: center; line-height: 1.1;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -36,8 +52,18 @@ def get_index_quote(ticker: str):
     prev = float(df['Close'].iloc[-2])
     return round(curr, 2), round(((curr - prev) / prev) * 100, 2)
 
-st.markdown("### 🔍 NSE DIY Technical Screener & Backtest Lab")
-st.caption("Objective Technical Condition Scanner & Historical Simulator | Educational & Analytical Tool Only")
+st.markdown("""
+<div class="rkd-header">
+    <div class="rkd-badge">
+        <div style="color:#FFFFFF; font-weight:800; font-size:18px;">RKD</div>
+        <div style="color:#00D09C; font-weight:800; font-size:12px; letter-spacing:1px;">PRO</div>
+    </div>
+    <div>
+        <h3 style="margin:0; color:#F0F2F6;">RKD Pro</h3>
+        <span style="color:#9BA3B4; font-size:13px;">NSE DIY Technical Screener & Historical Simulator</span>
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
 n_px, n_chg = get_index_quote("^NSEI")
 b_px, b_chg = get_index_quote("^NSEBANK")
@@ -126,9 +152,6 @@ if "sim_closed" not in st.session_state:
 
 t1, t2, t3 = st.tabs(["🔍 Live Technical Screener", "🧪 Historical Strategy Simulator", "📝 Virtual Portfolio Sandbox"])
 
-# ==========================================
-# TAB 1: PURE DIY TECHNICAL SCREENER
-# ==========================================
 with t1:
     if st.button("🔄 Run Technical Scan", type="primary", use_container_width=True):
         st.cache_data.clear()
@@ -194,14 +217,11 @@ with t1:
         st.download_button(
             label="📥 Download Screener Results (CSV)",
             data=df_full.to_csv(index=False).encode("utf-8"),
-            file_name=f"NSE_Screener_{datetime.now().strftime('%Y%m%d')}.csv",
+            file_name=f"RKD_Pro_Screener_{datetime.now().strftime('%Y%m%d')}.csv",
             mime="text/csv",
             use_container_width=True
         )
 
-# ==========================================
-# TAB 2: HISTORICAL STRATEGY SIMULATOR
-# ==========================================
 with t2:
     st.subheader(f"🧪 Historical Simulation ({len(choices)} Symbols | Ranked by Simulated Net P&L)")
     bt_per = st.selectbox("Historical Lookback Period:", ["1y", "2y", "3y", "5y", "10y"], index=2)
@@ -257,7 +277,7 @@ with t2:
         st.download_button(
             label="📥 Download Ranked Backtest Summary (CSV)",
             data=dfr.to_csv(index=False).encode("utf-8"),
-            file_name=f"Backtest_Summary_{bt_per}_{datetime.now().strftime('%Y%m%d')}.csv",
+            file_name=f"RKD_Pro_Backtest_{bt_per}_{datetime.now().strftime('%Y%m%d')}.csv",
             mime="text/csv",
             use_container_width=True
         )
@@ -274,9 +294,6 @@ with t2:
                 mime="text/csv"
             )
 
-# ==========================================
-# TAB 3: VIRTUAL PORTFOLIO SANDBOX
-# ==========================================
 with t3:
     inv = sum(x["Entry"] * x["Qty"] for x in st.session_state.sim_open)
     real = sum(x["Simulated P&L"] for x in st.session_state.sim_closed)
@@ -321,10 +338,10 @@ with t3:
         st.download_button(
             label="📥 Download Sandbox History (CSV)",
             data=df_closed.to_csv(index=False).encode("utf-8"),
-            file_name=f"Sandbox_History_{datetime.now().strftime('%Y%m%d')}.csv",
+            file_name=f"RKD_Pro_Sandbox_{datetime.now().strftime('%Y%m%d')}.csv",
             mime="text/csv",
             use_container_width=True
         )
 
 st.divider()
-st.caption("⚠️ Disclaimer: This software is a DIY technical screening and historical simulation utility for educational purposes only. It does not constitute SEBI-registered investment advice or stock recommendations.")
+st.caption("⚠️ Disclaimer: RKD Pro is a DIY technical screening and historical simulation utility for educational purposes only. It does not constitute SEBI-registered investment advice or stock recommendations.")
